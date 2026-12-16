@@ -16,8 +16,16 @@ class PostController extends Controller
 
     public function index(Request $request)
     {
+        $clerkId = $this->clerkId($request);
+
         $query = Post::query()
             ->with(['user:id,clerk_id,name,avatar_url'])
+            ->withCount('likes')
+            ->when($clerkId !== '', function ($q) use ($clerkId) {
+                $q->withExists([
+                    'likes as user_liked' => fn ($likeQuery) => $likeQuery->where('user_id', $clerkId),
+                ]);
+            })
             ->orderByDesc('created_at');
 
         if ($request->filled('type')) {
@@ -67,13 +75,13 @@ class PostController extends Controller
             'price', 'fee', 'description', 'status', 'location',
         ]);
 
+        if (array_key_exists('travel_date', $data) && $data['travel_date'] === '') {
+            $data['travel_date'] = null;
+        }
+
         $data['clerk_user_id'] = $clerkId;
         $data['user_id'] = $user?->id;
         $data['created_at'] = now();
-
-        if (isset($data['location']) && is_array($data['location'])) {
-            $data['location'] = json_encode($data['location']);
-        }
 
         $post = Post::query()->create($data);
 
@@ -95,8 +103,8 @@ class PostController extends Controller
             'price', 'fee', 'description', 'status', 'location',
         ]);
 
-        if (isset($data['location']) && is_array($data['location'])) {
-            $data['location'] = json_encode($data['location']);
+        if (array_key_exists('travel_date', $data) && $data['travel_date'] === '') {
+            $data['travel_date'] = null;
         }
 
         $post->update($data);

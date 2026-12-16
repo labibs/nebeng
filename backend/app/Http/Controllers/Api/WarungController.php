@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Models\Warung;
 use Illuminate\Http\Request;
 
@@ -49,6 +50,11 @@ class WarungController extends Controller
     {
         $clerkId = $this->clerkId($request);
         abort_if($clerkId === '', 401);
+
+        User::query()->firstOrCreate(
+            ['clerk_id' => $clerkId],
+            ['name' => 'User']
+        );
 
         $data = $request->only([
             'name', 'description', 'latitude', 'longitude',

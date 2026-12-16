@@ -6,8 +6,10 @@ import { ArrowLeft, MapPin } from "lucide-react";
 import SlideToPosting from "./SlideToPosting";
 import LocationPicker from "./LocationPicker";
 import SlideToCreate from "./SlideToCreate";
+import { useLanguage } from "../../lib/LanguageContext";
 
 export default function CreateWarung({ onBack, initialData }) {
+  const { t } = useLanguage();
   const fileRef = useRef(null);
   const docRef = useRef(null);
 
@@ -154,11 +156,11 @@ export default function CreateWarung({ onBack, initialData }) {
 
           <div className="flex flex-col">
             <h3 className="text-base font-semibold leading-tight">
-              Tambah Outlet
+              {t("Tambah Outlet")}
             </h3>
 
             <p className="text-xs opacity-70">
-              Daftarkan lokasi & identitas outlet — bisa milik sendiri atau kontribusi menambahkan outlet langgananamu
+              {t("Daftarkan lokasi & identitas outlet — bisa milik sendiri atau kontribusi menambahkan outlet langgananamu")}
             </p>
           </div>
         </div>
@@ -184,7 +186,7 @@ export default function CreateWarung({ onBack, initialData }) {
               />
             ) : (
               <span className="text-sm opacity-60 px-6 text-center">
-                + Upload foto outlet / etalase utama
+                {t("+ Upload foto outlet / etalase utama")}
               </span>
             )}
           </div>
@@ -201,11 +203,11 @@ export default function CreateWarung({ onBack, initialData }) {
         {/* NAMA WARUNG */}
         <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
           <p className="text-xs opacity-60 mb-1">
-            Namanya apa ?
+            {t("Namanya apa ?")}
           </p>
 
           <input
-            placeholder="Contoh: Warung Bu Siti"
+            placeholder={t("Contoh: Warung Bu Siti")}
             value={form.name}
             onChange={(e) =>
               setForm({ ...form, name: e.target.value })
@@ -214,14 +216,14 @@ export default function CreateWarung({ onBack, initialData }) {
           />
         </div>
         <LocationPicker
-          label="Lokasi dimana ?"
+          label={t("Lokasi dimana ?")}
           value={location}
           onSelect={setLocation}
         />
         <div className="grid grid-cols-2 gap-3">
           {/* Tanggal jemput */}
           <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
-            <p className="text-xs opacity-60 mb-1">Kategori</p>
+            <p className="text-xs opacity-60 mb-1">{t("Kategori")}</p>
 
             <select
               value={form.category}
@@ -235,7 +237,7 @@ export default function CreateWarung({ onBack, initialData }) {
 
               {categories.map((cat, index) => (
                 <option key={index} value={cat}>
-                  {cat}
+                  {t(cat)}
                 </option>
               ))}
             </select>
@@ -243,7 +245,7 @@ export default function CreateWarung({ onBack, initialData }) {
 
           {/* Armada */}
           <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
-            <p className="text-xs opacity-60 mb-1">Visibilitas</p>
+            <p className="text-xs opacity-60 mb-1">{t("Visibilitas")}</p>
 
             <select
               value={form.visibility}
@@ -252,8 +254,8 @@ export default function CreateWarung({ onBack, initialData }) {
               }
               className="w-full bg-transparent text-sm font-semibold focus:outline-none"
             >
-              <option value="public">Publik</option>
-              <option value="private">Pribadi</option>
+              <option value="public">{t("Publik")}</option>
+              <option value="private">{t("Pribadi")}</option>
             </select>
           </div>
         </div>
@@ -262,7 +264,7 @@ export default function CreateWarung({ onBack, initialData }) {
 
           {/* STATUS SELECT */}
           <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
-            <p className="text-xs opacity-60 mb-1">Status</p>
+            <p className="text-xs opacity-60 mb-1">{t("Status")}</p>
 
             <select
               value={form.status}
@@ -271,9 +273,9 @@ export default function CreateWarung({ onBack, initialData }) {
               }
               className="w-full bg-transparent text-sm font-semibold focus:outline-none"
             >
-              <option value="milik">Milik Saya</option>
-              <option value="kurir">Bisa nitip ke saya</option>
-              <option value="pembeli">Beliin / Anterin ke outlet ini</option>
+              <option value="milik">{t("Milik Saya")}</option>
+              <option value="kurir">{t("Bisa nitip ke saya")}</option>
+              <option value="pembeli">{t("Beliin / Anterin ke outlet ini")}</option>
             </select>
           </div>
 
@@ -282,11 +284,11 @@ export default function CreateWarung({ onBack, initialData }) {
             <>
               <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
                 <p className="text-xs opacity-60 mb-1">
-                  Nomor Pemilik (opsional)
+                  {t("Nomor Pemilik (opsional)")}
                 </p>
 
                 <input
-                  placeholder="Contoh: 0812xxxx"
+                  placeholder={t("Contoh: 0812xxxx")}
                   value={form.owner_phone}
                   onChange={(e) =>
                     setForm({ ...form, owner_phone: e.target.value })
@@ -301,7 +303,7 @@ export default function CreateWarung({ onBack, initialData }) {
                           hover:bg-emerald-50 dark:hover:bg-white/5 transition"
               >
                 <p className="text-xs opacity-60 mb-1 py-3 px-4">
-                  Dokumen Kepemilikan (opsional)
+                  {t("Dokumen Kepemilikan (opsional)")}
                 </p>
                 <div
                   className="relative h-56 cursor-pointer flex items-center justify-center"
@@ -314,7 +316,7 @@ export default function CreateWarung({ onBack, initialData }) {
                     />
                   ) : (
                     <span className="text-sm opacity-60 px-6 text-center">
-                      + Upload dokumen kepemilikan (foto)
+                      {t("+ Upload dokumen kepemilikan (foto)")}
                     </span>
                   )}
                 </div>
@@ -336,13 +338,13 @@ export default function CreateWarung({ onBack, initialData }) {
           {form.status !== "milik" && (
             <>
               <LocationPicker
-                label="Dari mana ?"
+                label={t("Dari mana ?")}
                 value={fromLocation}
                 onSelect={setFromLocation}
               />
 
               <LocationPicker
-                label="Ke mana ?"
+                label={t("Ke mana ?")}
                 value={toLocation}
                 onSelect={setToLocation}
               />

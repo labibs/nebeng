@@ -1,8 +1,10 @@
 import { useState } from "react"
 import { ArrowLeft, Search } from "lucide-react"
 import MarketPage from "../../pages/Market"
+import { useLanguage } from "../../lib/LanguageContext"
 
 export default function MarketPicker({ label, value, onSelect }) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
 
@@ -26,7 +28,7 @@ export default function MarketPicker({ label, value, onSelect }) {
       >
         <p className="text-xs opacity-60">{label}</p>
         <p className="font-medium text-sm">
-          {value || "Atau liat barang di Market sapa tau ada yang suka"}
+          {value || t("Atau liat barang di Market sapa tau ada yang suka")}
         </p>
       </div>
 
@@ -52,10 +54,10 @@ export default function MarketPicker({ label, value, onSelect }) {
 
               <div className="flex flex-col">
                 <h3 className="text-base font-semibold leading-tight">
-                  Silahkan Dipilih
+                  {t("Silahkan Dipilih")}
                 </h3>
                 <p className="text-xs opacity-70">
-                 Lihat & Cari kamu sukanya yang mana ?.
+                 {t("Lihat & Cari kamu sukanya yang mana ?.")}
                 </p>
               </div>
             </div>

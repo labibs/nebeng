@@ -1,12 +1,15 @@
 import { useState, useRef } from "react";
 import { apiFetch } from "../../lib/apiClient";
+import { invalidateCache } from "../../lib/useCachedFetch";
 import { uploadShortVideo } from "../../lib/uploadShortVideo";
 
 import LocationPicker from "./LocationPicker";
 import { ArrowLeft } from "lucide-react";
 import SlideToPosting from "./SlideToPosting";
+import { useLanguage } from "../../lib/LanguageContext";
 
 export default function CreateContent({ onBack, initialData }) {
+  const { t } = useLanguage();
   const fileRef = useRef(null);
 
   // ========== STATE ==========
@@ -59,13 +62,13 @@ export default function CreateContent({ onBack, initialData }) {
 
   const submit = async () => {
     if (!location) {
-      alert("Pilih lokasi dulu ya");
-      return;
+      alert(t("Pilih lokasi dulu ya"));
+      return false;
     }
 
     if (!form.caption) {
-      alert("Caption masih kosong");
-      return;
+      alert(t("Caption masih kosong"));
+      return false;
     }
 
     // Upload video dulu
@@ -75,7 +78,7 @@ export default function CreateContent({ onBack, initialData }) {
       videoUrl = await uploadShortVideo(file);
 
       if (!videoUrl) {
-        return;
+        return false;
       }
     }
 
@@ -92,12 +95,15 @@ export default function CreateContent({ onBack, initialData }) {
           status: "open",
         }),
       });
+      invalidateCache("/posts");
     } catch (err) {
       console.error(err);
-      return;
+      alert(`Gagal menyimpan konten: ${err.message || "Terjadi kesalahan"}`);
+      return false;
     }
 
     onBack();
+    return true;
   };
 
   // ========== RENDER ==========
@@ -116,11 +122,11 @@ export default function CreateContent({ onBack, initialData }) {
 
           <div className="flex flex-col">
             <h3 className="text-base font-semibold leading-tight">
-              Buat Konten Video
+              {t("Buat Konten Video")}
             </h3>
 
             <p className="text-xs opacity-70">
-              Bagikan momen dalam bentuk video pendek.
+              {t("Bagikan momen dalam bentuk video pendek.")}
             </p>
           </div>
         </div>
@@ -146,7 +152,7 @@ export default function CreateContent({ onBack, initialData }) {
               />
             ) : (
               <span className="text-sm opacity-60 px-6 text-center">
-                + Upload video pendek (max 60 detik)
+                {t("+ Upload video pendek (max 60 detik)")}
               </span>
             )}
           </div>
@@ -154,7 +160,7 @@ export default function CreateContent({ onBack, initialData }) {
           <div className="border-t border-white/10" />
 
           <textarea
-            placeholder="Tulis caption utama..."
+            placeholder={t("Tulis caption utama...")}
             value={form.caption}
             onChange={(e) => setForm({ ...form, caption: e.target.value })}
             rows={2}
@@ -174,10 +180,10 @@ export default function CreateContent({ onBack, initialData }) {
 
         {/* DESKRIPSI */}
         <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
-          <p className="text-xs opacity-60 mb-1">Cerita lengkap (opsional)</p>
+          <p className="text-xs opacity-60 mb-1">{t("Cerita lengkap (opsional)")}</p>
 
           <textarea
-            placeholder="Jelasin lebih detail di sini..."
+            placeholder={t("Jelasin lebih detail di sini...")}
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
             className="w-full bg-transparent resize-none
@@ -188,14 +194,14 @@ export default function CreateContent({ onBack, initialData }) {
 
         {/* LOKASI */}
         <LocationPicker
-          label="Lokasi video"
+          label={t("Lokasi video")}
           value={location}
           onSelect={setLocation}
         />
 
         {/* TANGGAL */}
         <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
-          <p className="text-xs opacity-60 mb-1">Tanggal kejadian (opsional)</p>
+          <p className="text-xs opacity-60 mb-1">{t("Tanggal kejadian (opsional)")}</p>
 
           <input
             type="datetime-local"

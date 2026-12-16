@@ -1,11 +1,14 @@
 import { useState, useRef } from "react";
 import { apiFetch } from "../../lib/apiClient";
+import { invalidateCache } from "../../lib/useCachedFetch";
 import { uploadPostImage } from "../../lib/uploadPostImage";
 import LocationPicker from "./LocationPicker";
 import { ArrowLeft } from "lucide-react";
 import SlideToPosting from "./SlideToPosting";
+import { useLanguage } from "../../lib/LanguageContext";
 
 export default function CreateJualanKeliling({ onBack, initialData }) {
+  const { t } = useLanguage();
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(initialData?.photoUrl || null);
   const fileRef = useRef(null);
@@ -35,25 +38,25 @@ export default function CreateJualanKeliling({ onBack, initialData }) {
 
   const submit = async () => {
     if (!fromLocation || !toLocation) {
-      alert("Pilih lokasi asal dan tujuan!");
-      return;
+      alert(t("Pilih lokasi asal dan tujuan!"));
+      return false;
     }
 
     if (!form.item_description || !form.price || !form.fee) {
-      alert("Lengkapi semua field!");
-      return;
-    }
-
-    let photoUrl = initialData?.photoUrl || null;
-    if (file) {
-      photoUrl = await uploadPostImage(file, {
-        format: "webp",
-        quality: 0.75,
-        width: 1024,
-      });
+      alert(t("Lengkapi semua field!"));
+      return false;
     }
 
     try {
+      let photoUrl = initialData?.photoUrl || null;
+      if (file) {
+        photoUrl = await uploadPostImage(file, {
+          format: "webp",
+          quality: 0.75,
+          width: 1024,
+        });
+      }
+
       await apiFetch('/posts', {
         method: 'POST',
         body: JSON.stringify({
@@ -65,7 +68,7 @@ export default function CreateJualanKeliling({ onBack, initialData }) {
           from_lng: fromLocation.lng,
           to_lat: toLocation.lat,
           to_lng: toLocation.lng,
-          travel_date: form.travel_date,
+          travel_date: form.travel_date || null,
           item_description: form.item_description,
           price: Number(form.price),
           fee: Number(form.fee),
@@ -75,12 +78,15 @@ export default function CreateJualanKeliling({ onBack, initialData }) {
           location: toLocation.address,
         }),
       });
+      invalidateCache("/posts");
     } catch (err) {
       console.error(err);
-      return;
+      alert(`Gagal menyimpan postingan: ${err.message || "Terjadi kesalahan"}`);
+      return false;
     }
 
     onBack();
+    return true;
   };
 
   const formatRupiah = (value) => {
@@ -102,10 +108,10 @@ export default function CreateJualanKeliling({ onBack, initialData }) {
 
             <div className="flex flex-col">
               <h3 className="text-base font-semibold leading-tight">
-                Jualan Keliling
+                {t("Jualan Keliling")}
               </h3>
               <p className="text-xs opacity-70">
-                Pantau rute penjual & pesan sebelum sampai
+                {t("Pantau rute penjual & pesan sebelum sampai")}
               </p>
             </div>
           </div>
@@ -128,7 +134,7 @@ export default function CreateJualanKeliling({ onBack, initialData }) {
                 />
               ) : (
                 <span className="text-sm opacity-60 px-6 text-center">
-                  + Upload foto yang mau ditampilkan di beranda
+                  {t("+ Upload foto yang mau ditampilkan di beranda")}
                 </span>
               )}
             </div>
@@ -137,9 +143,9 @@ export default function CreateJualanKeliling({ onBack, initialData }) {
             <div className="border-t border-white/10" />
 
             {/* TEXTAREA — untuk jalur & jadwal keliling */}
-            <p className="text-xs opacity-60 px-4 mb-1">Jalur & jadwal keliling (wajib)</p>
+            <p className="text-xs opacity-60 px-4 mb-1">{t("Jalur & jadwal keliling (wajib)")}</p>
             <textarea
-              placeholder="Contoh: Muter dari Ciputat → Pamulang → Serpong tiap Senin-Jumat jam 15.00–18.00"
+              placeholder={t("Contoh: Muter dari Ciputat → Pamulang → Serpong tiap Senin-Jumat jam 15.00–18.00")}
               value={form.description}
               onChange={(e) =>
                 setForm({ ...form, description: e.target.value })
@@ -158,12 +164,12 @@ export default function CreateJualanKeliling({ onBack, initialData }) {
             onChange={handleImage}
           />
           <LocationPicker
-            label="Berangkat dari mana ?"
+            label={t("Berangkat dari mana ?")}
             value={fromLocation}
             onSelect={setFromLocation}
           />
           <LocationPicker
-            label="Sampai mana ?"
+            label={t("Sampai mana ?")}
             value={toLocation}
             onSelect={setToLocation}
           />
@@ -171,9 +177,9 @@ export default function CreateJualanKeliling({ onBack, initialData }) {
 
           {/* Jualan apa */}
           <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
-            <p className="text-xs opacity-60 mb-1">Jualan apa hari ini?</p>
+            <p className="text-xs opacity-60 mb-1">{t("Jualan apa hari ini?")}</p>
             <textarea
-              placeholder="Contoh: Somay Ikan, Batagor, dll"
+              placeholder={t("Contoh: Somay Ikan, Batagor, dll")}
               value={form.item_description}
               onChange={(e) =>
                 setForm({ ...form, item_description: e.target.value })
@@ -189,7 +195,7 @@ export default function CreateJualanKeliling({ onBack, initialData }) {
             {/* Harga produk */}
             <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
               <p className="text-xs opacity-60 mb-1">
-                Harga produk (rata-rata)
+                {t("Harga produk (rata-rata)")}
               </p>
               <div className="flex items-center gap-1">
                 <span className="text-sm opacity-60">Rp</span>
@@ -211,7 +217,7 @@ export default function CreateJualanKeliling({ onBack, initialData }) {
 
             {/* Ongkir */}
             <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
-              <p className="text-xs opacity-60 mb-1">Ongkir (jika ada)</p>
+              <p className="text-xs opacity-60 mb-1">{t("Ongkir (jika ada)")}</p>
 
               <div className="flex items-center gap-1">
                 <span className="text-sm opacity-60">Rp</span>
@@ -236,7 +242,7 @@ export default function CreateJualanKeliling({ onBack, initialData }) {
             {/* Tanggal jemput */}
             <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
               <p className="text-xs opacity-60 mb-1">
-                Mulai keliling jam berapa?
+                {t("Mulai keliling jam berapa?")}
               </p>
 
               <input
@@ -253,7 +259,7 @@ export default function CreateJualanKeliling({ onBack, initialData }) {
 
             {/* Armada */}
             <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
-              <p className="text-xs opacity-60 mb-1">Jualan pakai apa?</p>
+              <p className="text-xs opacity-60 mb-1">{t("Jualan pakai apa?")}</p>
 
               <select
                 value={form.armada}
@@ -262,8 +268,8 @@ export default function CreateJualanKeliling({ onBack, initialData }) {
                                 text-sm font-semibold
                                 focus:outline-none"
               >
-                <option value="motor">Motor</option>
-                <option value="mobil">Mobil</option>
+                <option value="motor">{t("Motor")}</option>
+                <option value="mobil">{t("Mobil")}</option>
                 {/* <option value="bus">Bus</option>
                       <option value="kereta">Kereta</option> */}
               </select>

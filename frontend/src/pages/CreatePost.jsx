@@ -16,10 +16,11 @@ import { useLanguage } from "../lib/LanguageContext";
 const AiPostAssistant = lazy(() => import("../components/create/AiPostAssistant"));
 
 function AssistantLoading() {
+  const { t } = useLanguage();
   return (
     <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#f0f7ff]">
       <img src="/pwa-512x512.png" alt="" className="h-16 w-16 animate-pulse object-contain" />
-      <p className="mt-3 text-sm font-medium text-slate-500">Menyiapkan chat AI...</p>
+      <p className="mt-3 text-sm font-medium text-slate-500">{t("Menyiapkan chat AI...")}</p>
     </div>
   );
 }

@@ -1,11 +1,14 @@
 import { useState, useRef } from "react";
 import { apiFetch } from "../../lib/apiClient";
+import { invalidateCache } from "../../lib/useCachedFetch";
 import { uploadPostImage } from "../../lib/uploadPostImage";
 import LocationPicker from "./LocationPicker";
 import { ArrowLeft } from "lucide-react";
 import SlideToPosting from "./SlideToPosting";
+import { useLanguage } from "../../lib/LanguageContext";
 
 export default function CreatePerjalanan({ onBack, initialData }) {
+  const { t } = useLanguage();
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(initialData?.photoUrl || null);
   const fileRef = useRef(null);
@@ -34,25 +37,25 @@ export default function CreatePerjalanan({ onBack, initialData }) {
 
   const submit = async () => {
     if (!fromLocation || !toLocation) {
-      alert("Pilih lokasi asal dan tujuan!");
-      return;
+      alert(t("Pilih lokasi asal dan tujuan!"));
+      return false;
     }
 
     if (!form.item_description || !form.price || !form.fee) {
-      alert("Lengkapi semua field!");
-      return;
-    }
-
-    let photoUrl = initialData?.photoUrl || null;
-    if (file) {
-      photoUrl = await uploadPostImage(file, {
-        format: "webp",
-        quality: 0.75,
-        width: 1024,
-      });
+      alert(t("Lengkapi semua field!"));
+      return false;
     }
 
     try {
+      let photoUrl = initialData?.photoUrl || null;
+      if (file) {
+        photoUrl = await uploadPostImage(file, {
+          format: "webp",
+          quality: 0.75,
+          width: 1024,
+        });
+      }
+
       await apiFetch('/posts', {
         method: 'POST',
         body: JSON.stringify({
@@ -64,7 +67,7 @@ export default function CreatePerjalanan({ onBack, initialData }) {
           from_lng: fromLocation.lng,
           to_lat: toLocation.lat,
           to_lng: toLocation.lng,
-          travel_date: form.travel_date,
+          travel_date: form.travel_date || null,
           item_description: form.item_description,
           price: Number(form.price),
           fee: Number(form.fee),
@@ -74,12 +77,15 @@ export default function CreatePerjalanan({ onBack, initialData }) {
           location: toLocation.address,
         }),
       });
+      invalidateCache("/posts");
     } catch (err) {
       console.error(err);
-      return;
+      alert(`Gagal menyimpan postingan: ${err.message || "Terjadi kesalahan"}`);
+      return false;
     }
 
     onBack();
+    return true;
   };
 
   const formatRupiah = (value) => {
@@ -101,11 +107,10 @@ export default function CreatePerjalanan({ onBack, initialData }) {
 
             <div className="flex flex-col">
               <h3 className="text-base font-semibold leading-tight">
-                Dalam Perjalanan
+                {t("Dalam Perjalanan")}
               </h3>
               <p className="text-xs opacity-70">
-                Cantumkan tujuanmu, agar yang searah bisa titip barang, ikut
-                numpak, atau minta dibeliin sekalian.
+                {t("Cantumkan tujuanmu, agar yang searah bisa titip barang, ikut numpak, atau minta dibeliin sekalian.")}
               </p>
             </div>
           </div>
@@ -128,7 +133,7 @@ export default function CreatePerjalanan({ onBack, initialData }) {
                 />
               ) : (
                 <span className="text-sm opacity-60 px-6 text-center">
-                  + Upload foto yang mau ditampilkan di beranda
+                  {t("+ Upload foto yang mau ditampilkan di beranda")}
                 </span>
               )}
             </div>
@@ -138,7 +143,7 @@ export default function CreatePerjalanan({ onBack, initialData }) {
 
             {/* TEXTAREA (AMAN) */}
             <textarea
-              placeholder="Utarakan maksudmu di sini..."
+              placeholder={t("Utarakan maksudmu di sini...")}
               value={form.description}
               onChange={(e) =>
                 setForm({ ...form, description: e.target.value })
@@ -157,12 +162,12 @@ export default function CreatePerjalanan({ onBack, initialData }) {
             onChange={handleImage}
           />
           <LocationPicker
-            label="Dari mana ?"
+            label={t("Dari mana ?")}
             value={fromLocation}
             onSelect={setFromLocation}
           />
           <LocationPicker
-            label="Mau ke mana ?"
+            label={t("Mau ke mana ?")}
             value={toLocation}
             onSelect={setToLocation}
           />
@@ -170,10 +175,10 @@ export default function CreatePerjalanan({ onBack, initialData }) {
           {/* Bawain apa */}
           <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
             <p className="text-xs opacity-60 mb-1">
-              Infoin barang / orang yang mau kamu kasih tumpakan ?
+              {t("Infoin barang / orang yang mau kamu kasih tumpakan ?")}
             </p>
             <textarea
-              placeholder="Contoh: Berangkat kerja/sekolah, atau bawa barang maksimal 10 kg"
+              placeholder={t("Contoh: Berangkat kerja/sekolah, atau bawa barang maksimal 10 kg")}
               value={form.item_description}
               onChange={(e) =>
                 setForm({ ...form, item_description: e.target.value })
@@ -189,7 +194,7 @@ export default function CreatePerjalanan({ onBack, initialData }) {
             {/* Harga barang */}
             <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
               <p className="text-xs opacity-60 mb-1">
-                Maksimal harga barang yang bisa dititip berapa?
+                {t("Maksimal harga barang yang bisa dititip berapa?")}
               </p>
               <div className="flex items-center gap-1">
                 <span className="text-sm opacity-60">Rp</span>
@@ -212,7 +217,7 @@ export default function CreatePerjalanan({ onBack, initialData }) {
             {/* Ongkos jastip */}
             <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
               <p className="text-xs opacity-60 mb-1">
-                Mau minta ongkos berapa?
+                {t("Mau minta ongkos berapa?")}
               </p>
 
               <div className="flex items-center gap-1">
@@ -237,7 +242,7 @@ export default function CreatePerjalanan({ onBack, initialData }) {
           <div className="grid grid-cols-2 gap-3">
             {/* Tanggal jemput */}
             <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
-              <p className="text-xs opacity-60 mb-1">Berangkat kapan?</p>
+              <p className="text-xs opacity-60 mb-1">{t("Berangkat kapan?")}</p>
 
               <input
                 type="datetime-local"
@@ -253,7 +258,7 @@ export default function CreatePerjalanan({ onBack, initialData }) {
 
             {/* Armada */}
             <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
-              <p className="text-xs opacity-60 mb-1">Kamu naik apa?</p>
+              <p className="text-xs opacity-60 mb-1">{t("Kamu naik apa?")}</p>
 
               <select
                 value={form.armada}
@@ -262,10 +267,10 @@ export default function CreatePerjalanan({ onBack, initialData }) {
                                 text-sm font-semibold
                                 focus:outline-none"
               >
-                <option value="motor">Motor</option>
-                <option value="mobil">Mobil</option>
-                <option value="bus">Bus</option>
-                <option value="kereta">Kereta</option>
+                <option value="motor">{t("Motor")}</option>
+                <option value="mobil">{t("Mobil")}</option>
+                <option value="bus">{t("Bus")}</option>
+                <option value="kereta">{t("Kereta")}</option>
               </select>
             </div>
           </div>

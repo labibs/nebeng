@@ -7,7 +7,7 @@ import {
 import { id as localeId, enUS as localeEn } from "date-fns/locale";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "@clerk/clerk-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, memo } from "react";
 import { useLanguage } from "../lib/LanguageContext";
 import L from "leaflet";
 import { apiFetch } from "../lib/apiClient";
@@ -67,7 +67,7 @@ function FitBounds({ points }) {
   return null;
 }
 
-export default function PostCard({ post }) {
+function PostCard({ post }) {
   const { t, language } = useLanguage();
   const dateLocale = language === "en" ? localeEn : localeId;
   const numberLocale = language === "en" ? "en-US" : "id-ID";
@@ -83,8 +83,8 @@ export default function PostCard({ post }) {
   const [toExpanded, setToExpanded] = useState(false);
   const [fullImageOpen, setFullImageOpen] = useState(false);
   const [inlineMapMode, setInlineMapMode] = useState(null); // null, 'dari', 'ke', 'rute'
-  const [liked, setLiked] = useState(false);
-  const [likesCount, setLikesCount] = useState(0);
+  const [liked, setLiked] = useState(() => Boolean(post.user_liked));
+  const [likesCount, setLikesCount] = useState(() => Number(post.likes_count ?? 0));
   const [liking, setLiking] = useState(false);
   const [saved, setSaved] = useState(false);
   const [creatingDeal, setCreatingDeal] = useState(false);
@@ -299,9 +299,14 @@ export default function PostCard({ post }) {
     fetchRoute();
   }, [post.from_lat, post.from_lng, post.to_lat, post.to_lng, open]);
 
-  // Fetch like status on mount
+  // Fetch like status on mount only if not already provided by /posts payload
   useEffect(() => {
     if (!post.id) return;
+    if (post.likes_count !== undefined && post.user_liked !== undefined) {
+      setLiked(Boolean(post.user_liked));
+      setLikesCount(Number(post.likes_count || 0));
+      return;
+    }
     apiFetch(`/posts/${post.id}/likes`)
       .then((data) => {
         if (data) {
@@ -310,7 +315,7 @@ export default function PostCard({ post }) {
         }
       })
       .catch(() => {});
-  }, [post.id]);
+  }, [post.id, post.likes_count, post.user_liked]);
 
   useEffect(() => {
     if (!post.id || typeof window === "undefined") return;
@@ -1201,3 +1206,5 @@ export default function PostCard({ post }) {
     </div>
   );
 }
+
+export default memo(PostCard);

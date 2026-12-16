@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Bot, LoaderCircle, Send, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Bot, LoaderCircle, Send, Sparkles } from "lucide-react";
 import { apiFetch } from "../../lib/apiClient";
+import { invalidateCache } from "../../lib/useCachedFetch";
 import { useLanguage } from "../../lib/LanguageContext";
 
 const typeLabels = {
@@ -14,7 +15,7 @@ const typeLabels = {
 };
 
 export default function AiPostAssistant({ onBack }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const initialMessage = useMemo(() => ({
     role: "assistant",
     content: t("Hai! Ceritakan saja postingan yang ingin kamu buat. Aku akan bantu merapikan detailnya sebelum dipublikasikan."),
@@ -24,10 +25,13 @@ export default function AiPostAssistant({ onBack }) {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [posting, setPosting] = useState(false);
+  const [fallbackMode, setFallbackMode] = useState(false);
   const [error, setError] = useState("");
   const endRef = useRef(null);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [messages, sending]);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, sending]);
 
   const send = async (event) => {
     event.preventDefault();
@@ -46,9 +50,11 @@ export default function AiPostAssistant({ onBack }) {
         body: JSON.stringify({
           messages: conversation.filter((message) => message.role !== "assistant" || message !== initialMessage),
           draft,
+          language,
         }),
       });
       setDraft({ ...result.post, ready: result.ready });
+      setFallbackMode(Boolean(result.fallback));
       setMessages([...conversation, { role: "assistant", content: result.reply }]);
     } catch (err) {
       setError(err.message || "Pesan belum terkirim. Coba lagi.");
@@ -80,6 +86,7 @@ export default function AiPostAssistant({ onBack }) {
           status: "open",
         }),
       });
+      invalidateCache("/posts");
       onBack();
     } catch (err) {
       setError(err.message || "Postingan belum berhasil dibuat. Coba lagi.");
@@ -103,7 +110,7 @@ export default function AiPostAssistant({ onBack }) {
   return (
     <div className="fixed inset-0 flex flex-col bg-[#f0f7ff] px-4 pb-3 pt-6">
       <header className="mb-3 flex shrink-0 items-center gap-3">
-        <button onClick={onBack} aria-label="Kembali" className="rounded-full bg-white p-3 text-black shadow">
+        <button onClick={onBack} aria-label={t("Kembali")} className="rounded-full bg-white p-3 text-black shadow">
           <ArrowLeft size={20} />
         </button>
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white">
@@ -115,6 +122,13 @@ export default function AiPostAssistant({ onBack }) {
         </div>
       </header>
 
+      {fallbackMode && (
+        <div role="status" className="mb-3 flex shrink-0 items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
+          <span>{t("API AI (OPENAI_API_KEY) belum diatur di backend. Halaman tetap bisa digunakan dengan mode asisten lokal sederhana.")}</span>
+        </div>
+      )}
+
       <main className="flex-1 space-y-3 overflow-y-auto rounded-3xl bg-white/65 p-3">
         {messages.map((message, index) => (
           <div key={`${message.role}-${index}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
@@ -124,9 +138,28 @@ export default function AiPostAssistant({ onBack }) {
           </div>
         ))}
 
+        {messages.length === 1 && !sending && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {[
+              t("Nitip bawain buku dari Purwokerto ke Bandung harga 50rb ongkos 15rb"),
+              t("Cari boncengan dari Purwokerto ke Yogyakarta besok jam 8"),
+              t("Nitip beliin kopi di Purwokerto harga 25rb ongkos 10rb"),
+            ].map((example) => (
+              <button
+                key={example}
+                type="button"
+                onClick={() => setInput(example)}
+                className="rounded-xl border border-blue-200 bg-white px-3 py-1.5 text-left text-xs text-blue-700 hover:bg-blue-50 transition"
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+        )}
+
         {sending && (
           <div className="flex items-center gap-2 text-sm opacity-60">
-            <LoaderCircle size={16} className="animate-spin" /> Asisten sedang menyusun balasan...
+            <LoaderCircle size={16} className="animate-spin" /> {t("Asisten sedang menyusun balasan...")}
           </div>
         )}
 
@@ -172,7 +205,7 @@ export default function AiPostAssistant({ onBack }) {
           placeholder={t("Contoh: Aku mau nitip bawain paket ke Bandung...")}
           className="max-h-28 min-h-10 flex-1 resize-y bg-transparent px-2 py-2 text-sm outline-none"
         />
-        <button type="submit" disabled={!input.trim() || sending} aria-label="Kirim pesan" className="rounded-xl bg-blue-600 p-3 text-white disabled:opacity-40">
+        <button type="submit" disabled={!input.trim() || sending} aria-label={t("Kirim pesan")} className="rounded-xl bg-blue-600 p-3 text-white disabled:opacity-40">
           <Send size={18} />
         </button>
       </form>

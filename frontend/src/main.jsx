@@ -7,7 +7,7 @@ import "./index.css";
 import { ClerkProvider } from "@clerk/clerk-react";
 import "leaflet/dist/leaflet.css";
 import { UserProvider } from "./lib/UserContext.jsx";
-import { LanguageProvider } from "./lib/LanguageContext.jsx";
+import { LanguageProvider } from "./lib/LanguageContext";
 import { useLanguage } from "./lib/LanguageContext.jsx";
 import ApiClientInit from "./components/ApiClientInit.jsx";
 

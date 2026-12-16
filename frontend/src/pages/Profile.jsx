@@ -93,6 +93,7 @@ export default function Profile() {
     {
       label: t("Pengaturan"),
       icon: Settings,
+      isSettings: true,
       action: () => setShowLanguageSettings((shown) => !shown),
     },
     { label: t("Outlet Saya"), icon: Store, action: () => navigate("/outlet") },
@@ -168,47 +169,52 @@ export default function Profile() {
             {t("Shortcuts")}
           </p>
           {menuItems.map((item, index) => (
-            <button
-              key={index}
-              onClick={item.action}
-              className="w-full flex items-center justify-between p-3.5 rounded-xl hover:bg-slate-50 transition-all group active:bg-slate-100"
-            >
-              <div className="flex items-center gap-3.5">
-                <div className="text-slate-400 group-hover:text-[#4e73df] transition-colors">
-                  <item.icon size={18} />
+            <div key={index} className="space-y-1">
+              <button
+                onClick={item.action}
+                className="w-full flex items-center justify-between p-3.5 rounded-xl hover:bg-slate-50 transition-all group active:bg-slate-100"
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className="text-slate-400 group-hover:text-[#4e73df] transition-colors">
+                    <item.icon size={18} />
+                  </div>
+                  <span className="text-sm font-bold text-slate-600 group-hover:text-slate-900 transition-colors">
+                    {item.label}
+                  </span>
                 </div>
-                <span className="text-sm font-bold text-slate-600 group-hover:text-slate-900 transition-colors">
-                  {item.label}
-                </span>
-              </div>
-              <ChevronRight
-                size={14}
-                className="text-slate-300 group-hover:text-slate-400 group-hover:translate-x-0.5 transition-all"
-              />
-            </button>
+                <ChevronRight
+                  size={14}
+                  className={`text-slate-300 group-hover:text-slate-400 transition-all ${
+                    item.isSettings && showLanguageSettings
+                      ? "rotate-90 text-[#4e73df]"
+                      : "group-hover:translate-x-0.5"
+                  }`}
+                />
+              </button>
+
+              {item.isSettings && showLanguageSettings && (
+                <section className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4">
+                  <h3 className="text-sm font-bold text-slate-800">{t("Bahasa")}</h3>
+                  <p className="mt-1 text-xs text-slate-500">{t("Pilih bahasa aplikasi")}</p>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    {[{ id: "id", label: t("Bahasa Indonesia") }, { id: "en", label: t("Inggris") }].map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={language === option.id}
+                        onClick={() => setLanguage(option.id)}
+                        className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition ${language === option.id ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[10px] text-slate-400">{t("Simpan preferensi di perangkat ini")}</p>
+                </section>
+              )}
+            </div>
           ))}
         </div>
-
-        {showLanguageSettings && (
-          <section className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4">
-            <h3 className="text-sm font-bold text-slate-800">{t("Bahasa")}</h3>
-            <p className="mt-1 text-xs text-slate-500">{t("Pilih bahasa aplikasi")}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {[{ id: "id", label: t("Bahasa Indonesia") }, { id: "en", label: t("Inggris") }].map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={language === option.id}
-                  onClick={() => setLanguage(option.id)}
-                  className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition ${language === option.id ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-[10px] text-slate-400">{t("Simpan preferensi di perangkat ini")}</p>
-          </section>
-        )}
 
         {/* Logout Section */}
         <div className="pt-2 border-t border-slate-100">

@@ -1,11 +1,14 @@
 import { useState, useRef } from "react";
 import { apiFetch } from "../../lib/apiClient";
+import { invalidateCache } from "../../lib/useCachedFetch";
 import { uploadPostImage } from "../../lib/uploadPostImage";
 import LocationPicker from "./LocationPicker";
 import { ArrowLeft } from "lucide-react";
 import SlideToPosting from "./SlideToPosting";
+import { useLanguage } from "../../lib/LanguageContext";
 
 export default function CreateCariTukang({ onBack, initialData }) {
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
 
   const [file, setFile] = useState(null);
@@ -41,27 +44,27 @@ export default function CreateCariTukang({ onBack, initialData }) {
 
   const submit = async () => {
     if (!fromLocation || !toLocation) {
-      alert("Pilih lokasi asal dan tujuan!");
-      return;
+      alert(t("Pilih lokasi asal dan tujuan!"));
+      return false;
     }
 
     if (!form.item_description || !form.price || !form.fee) {
-      alert("Lengkapi semua field!");
-      return;
+      alert(t("Lengkapi semua field!"));
+      return false;
     }
 
     setLoading(true);
 
-    let photoUrl = initialData?.photoUrl || null;
-    if (file) {
-      photoUrl = await uploadPostImage(file, {
-        format: "webp",
-        quality: 0.75,
-        width: 1024,
-      });
-    }
-
     try {
+      let photoUrl = initialData?.photoUrl || null;
+      if (file) {
+        photoUrl = await uploadPostImage(file, {
+          format: "webp",
+          quality: 0.75,
+          width: 1024,
+        });
+      }
+
       await apiFetch('/posts', {
         method: 'POST',
         body: JSON.stringify({
@@ -73,7 +76,7 @@ export default function CreateCariTukang({ onBack, initialData }) {
           from_lng: fromLocation.lng,
           to_lat: toLocation.lat,
           to_lng: toLocation.lng,
-          travel_date: form.travel_date,
+          travel_date: form.travel_date || null,
           item_description: form.item_description,
           price: Number(form.price),
           fee: Number(form.fee),
@@ -83,14 +86,17 @@ export default function CreateCariTukang({ onBack, initialData }) {
           location: toLocation.address,
         }),
       });
+      invalidateCache("/posts");
     } catch (err) {
       console.error(err);
+      alert(`Gagal menyimpan postingan: ${err.message || "Terjadi kesalahan"}`);
       setLoading(false);
-      return;
+      return false;
     }
 
     setLoading(false);
     onBack();
+    return true;
   };
 
   return (
@@ -107,11 +113,10 @@ export default function CreateCariTukang({ onBack, initialData }) {
 
             <div className="flex flex-col">
               <h3 className="text-base font-semibold leading-tight">
-                Nyari Tukang
+                {t("Nyari Tukang")}
               </h3>
               <p className="text-xs opacity-70">
-                Tulis kebutuhanmu, cari tukang yang bisa mampir dan bantu di
-                lokasi.
+                {t("Tulis kebutuhanmu, cari tukang yang bisa mampir dan bantu di lokasi.")}
               </p>
             </div>
           </div>
@@ -130,7 +135,7 @@ export default function CreateCariTukang({ onBack, initialData }) {
                 />
               ) : (
                 <span className="px-6 text-center text-sm opacity-60">
-                  + Upload foto kebutuhan atau lokasi kerja
+                  {t("+ Upload foto kebutuhan atau lokasi kerja")}
                 </span>
               )}
             </div>
@@ -138,7 +143,7 @@ export default function CreateCariTukang({ onBack, initialData }) {
             <div className="border-t border-white/10" />
 
             <textarea
-              placeholder="Jelaskan kebutuhanmu secara singkat..."
+              placeholder={t("Jelaskan kebutuhanmu secara singkat...")}
               value={form.description}
               onChange={(e) =>
                 setForm({ ...form, description: e.target.value })
@@ -157,20 +162,20 @@ export default function CreateCariTukang({ onBack, initialData }) {
           />
 
           <LocationPicker
-            label="Mau dicariin tukang di mana?"
+            label={t("Mau dicariin tukang di mana?")}
             value={fromLocation}
             onSelect={setFromLocation}
           />
           <LocationPicker
-            label="Hasil kerja / tujuan akhirnya di mana?"
+            label={t("Hasil kerja / tujuan akhirnya di mana?")}
             value={toLocation}
             onSelect={setToLocation}
           />
 
           <div className="rounded-2xl border bg-white/70 px-4 py-3 dark:bg-white/5">
-            <p className="mb-1 text-xs opacity-60">Butuh tukang buat apa?</p>
+            <p className="mb-1 text-xs opacity-60">{t("Butuh tukang buat apa?")}</p>
             <textarea
-              placeholder="Contoh: Pasang kanopi kecil, servis pompa air, tambal bocor"
+              placeholder={t("Contoh: Pasang kanopi kecil, servis pompa air, tambal bocor")}
               value={form.item_description}
               onChange={(e) =>
                 setForm({ ...form, item_description: e.target.value })
@@ -183,7 +188,7 @@ export default function CreateCariTukang({ onBack, initialData }) {
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-2xl border bg-white/70 px-4 py-3 dark:bg-white/5">
               <p className="mb-1 text-xs opacity-60">
-                Budget kerja kisaran berapa?
+                {t("Budget kerja kisaran berapa?")}
               </p>
               <div className="flex items-center gap-1">
                 <span className="text-sm opacity-60">Rp</span>
@@ -202,7 +207,7 @@ export default function CreateCariTukang({ onBack, initialData }) {
 
             <div className="rounded-2xl border bg-white/70 px-4 py-3 dark:bg-white/5">
               <p className="mb-1 text-xs opacity-60">
-                Ongkos panggil / tambahan
+                {t("Ongkos panggil / tambahan")}
               </p>
               <div className="flex items-center gap-1">
                 <span className="text-sm opacity-60">Rp</span>
@@ -222,7 +227,7 @@ export default function CreateCariTukang({ onBack, initialData }) {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-2xl border bg-white/70 px-4 py-3 dark:bg-white/5">
-              <p className="mb-1 text-xs opacity-60">Butuh kapan?</p>
+              <p className="mb-1 text-xs opacity-60">{t("Butuh kapan?")}</p>
               <input
                 type="datetime-local"
                 value={form.travel_date}
@@ -234,15 +239,15 @@ export default function CreateCariTukang({ onBack, initialData }) {
             </div>
 
             <div className="rounded-2xl border bg-white/70 px-4 py-3 dark:bg-white/5">
-              <p className="mb-1 text-xs opacity-60">Mobilitas tukang</p>
+              <p className="mb-1 text-xs opacity-60">{t("Mobilitas tukang")}</p>
               <select
                 value={form.armada}
                 onChange={(e) => setForm({ ...form, armada: e.target.value })}
                 className="w-full bg-transparent text-sm font-semibold focus:outline-none"
               >
-                <option value="motor">Motor</option>
-                <option value="mobil">Mobil</option>
-                <option value="pickup">Pickup</option>
+                <option value="motor">{t("Motor")}</option>
+                <option value="mobil">{t("Mobil")}</option>
+                <option value="pickup">{t("Pickup")}</option>
               </select>
             </div>
           </div>

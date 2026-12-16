@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useUser } from "@clerk/clerk-react";
 import { useClerk } from "@clerk/clerk-react";
 import { apiFetch } from "../lib/apiClient";
@@ -47,6 +47,7 @@ export default function Home() {
   const [dateFilterMode, setDateFilterMode] = useState("all"); // 'all', 'today', 'tomorrow', 'thisWeek', 'thisMonth', 'custom'
   const [customDate, setCustomDate] = useState(""); // format YYYY-MM-DD
   const [armadaFilter, setArmadaFilter] = useState("all");
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
 
   useEffect(() => {
     let expandTimer;
@@ -235,7 +236,7 @@ export default function Home() {
     return `Rp ${min.toLocaleString(numberLocale)} - Rp ${max.toLocaleString(numberLocale)}`;
   };
 
-  const filteredPosts = (posts || []).filter((post) => {
+  const filteredPosts = useMemo(() => (posts || []).filter((post) => {
     // Tab filter
     if (activeTab !== "semua") {
       const target = activeTab === "titip" ? "titip" : "bawa";
@@ -262,6 +263,7 @@ export default function Home() {
     if (armadaFilter !== "all" && post.armada !== armadaFilter) return false;
 
     // Date filter
+    if (dateFilterMode === "all") return true;
     if (!post.travel_date) return false;
 
     const postDate = new Date(post.travel_date);
@@ -295,7 +297,7 @@ export default function Home() {
       default:
         return true;
     }
-  });
+  }), [posts, activeTab, searchQuery, feeRange, armadaFilter, dateFilterMode, customDate]);
 
   // Tab options
 
@@ -595,12 +597,17 @@ export default function Home() {
             keyboard={true}
             modules={[Mousewheel, Keyboard]}
             className="h-full w-full"
-            speed={600}
+            speed={450}
             allowTouchMove={true}
+            onSlideChange={(swiper) => setActiveSlideIndex(swiper.activeIndex)}
           >
-            {filteredPosts.map((post) => (
+            {filteredPosts.map((post, index) => (
               <SwiperSlide key={post.id}>
-                <PostCard post={post} />
+                {Math.abs(index - activeSlideIndex) <= 2 ? (
+                  <PostCard post={post} />
+                ) : (
+                  <div className="w-full h-full bg-black" />
+                )}
               </SwiperSlide>
             ))}
           </Swiper>

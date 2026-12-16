@@ -1,6 +1,19 @@
 import { useState, useRef, useEffect } from "react";
 
+function optimizeImageUrl(src) {
+  if (!src || typeof src !== "string") return src;
+  // Inject Cloudinary auto-format, auto-quality, and max width if not already transformed
+  if (src.includes("res.cloudinary.com/") && src.includes("/image/upload/")) {
+    const [prefix, rest] = src.split("/image/upload/");
+    if (rest && !rest.startsWith("f_") && !rest.startsWith("w_") && !rest.startsWith("q_")) {
+      return `${prefix}/image/upload/f_auto,q_auto,w_900,c_limit/${rest}`;
+    }
+  }
+  return src;
+}
+
 export default function LazyImageFancy({ src, alt = "", className = "" }) {
+  const optimizedSrc = optimizeImageUrl(src);
   const [loaded, setLoaded] = useState(false);
   const [visible, setVisible] = useState(false);
   const ref = useRef(null);
@@ -36,20 +49,16 @@ export default function LazyImageFancy({ src, alt = "", className = "" }) {
 
       {visible && (
         <img
-          src={src}
+          src={optimizedSrc}
           alt={alt}
-          fetchPriority="high"
+          loading="lazy"
           decoding="async"
           onLoad={() => setLoaded(true)}
           onError={() => setLoaded(true)}
           className={`
             absolute inset-0 w-full h-full object-cover
-            transition-all duration-300 ease-out
-            ${
-              loaded
-                ? "opacity-100 blur-0 scale-100"
-                : "opacity-0 blur-sm scale-105"
-            }
+            transition-opacity duration-200 ease-out
+            ${loaded ? "opacity-100" : "opacity-0"}
             ${className}
           `}
         />

@@ -1,21 +1,24 @@
 import { useState } from "react";
-import { ArrowUp, Check, ClipboardCheck, SearchAlertIcon, SearchCheckIcon } from "lucide-react";
+import { ArrowUp, Check, SearchCheckIcon } from "lucide-react";
+import { useLanguage } from "../../lib/LanguageContext";
 
 export default function SlideToPosting({ onComplete }) {
+  const { t } = useLanguage();
   const [done, setDone] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleClick = () => {
-    if (done) return;
-    
+  const handleClick = async () => {
+    if (done || isLoading) return;
+
     setIsLoading(true);
-    
-    // Simulasi loading sebelum complete
-    setTimeout(() => {
-      setDone(true);
+    try {
+      const ok = await onComplete?.();
+      if (ok !== false) {
+        setDone(true);
+      }
+    } finally {
       setIsLoading(false);
-      onComplete?.();
-    }, 800);
+    }
   };
 
   return (
@@ -45,7 +48,7 @@ export default function SlideToPosting({ onComplete }) {
             <div className="absolute inset-0 flex items-center justify-center
                             text-xs font-medium z-10">
               <span className="relative z-10 opacity-90 flex items-center gap-2">
-                Cari yang searah
+                {t("Cari yang searah")}
                 <SearchCheckIcon className="w-6 h-6" />
               </span>
             </div>
@@ -56,7 +59,7 @@ export default function SlideToPosting({ onComplete }) {
             <div className="absolute inset-0 flex items-center justify-center
                             text-sm font-semibold text-white z-10">
               <span className="flex items-center gap-2">
-                Posting berhasil
+                {t("Posting berhasil")}
                 
               </span>
             </div>

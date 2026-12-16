@@ -1,12 +1,15 @@
 import { useState, useRef } from "react";
 import { apiFetch } from "../../lib/apiClient";
+import { invalidateCache } from "../../lib/useCachedFetch";
 import { uploadPostImage } from "../../lib/uploadPostImage";
 import LocationPicker from "./LocationPicker";
 import { ArrowLeft } from "lucide-react";
 import SlideToPosting from "./SlideToPosting";
 import MarketPicker from "./MarketPicker";
+import { useLanguage } from "../../lib/LanguageContext";
 
 export default function CreateNitipBelikan({ onBack, initialData }) {
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState("manual"); // manual | market
   const [marketItem, setMarketItem] = useState(null);
@@ -39,27 +42,27 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
 
   const submit = async () => {
     if (!fromLocation || !toLocation) {
-      alert("Pilih lokasi asal dan tujuan!");
-      return;
+      alert(t("Pilih lokasi asal dan tujuan!"));
+      return false;
     }
 
     if (!form.item_description || !form.price || !form.fee) {
-      alert("Lengkapi semua field!");
-      return;
+      alert(t("Lengkapi semua field!"));
+      return false;
     }
 
     setLoading(true);
 
-    let photoUrl = initialData?.photoUrl || null;
-    if (file) {
-      photoUrl = await uploadPostImage(file, {
-        format: "webp",
-        quality: 0.75,
-        width: 1024,
-      });
-    }
-
     try {
+      let photoUrl = initialData?.photoUrl || null;
+      if (file) {
+        photoUrl = await uploadPostImage(file, {
+          format: "webp",
+          quality: 0.75,
+          width: 1024,
+        });
+      }
+
       await apiFetch('/posts', {
         method: 'POST',
         body: JSON.stringify({
@@ -71,7 +74,7 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
           from_lng: fromLocation.lng,
           to_lat: toLocation.lat,
           to_lng: toLocation.lng,
-          travel_date: form.travel_date,
+          travel_date: form.travel_date || null,
           item_description: form.item_description,
           price: Number(form.price),
           fee: Number(form.fee),
@@ -81,14 +84,17 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
           location: toLocation.address,
         }),
       });
+      invalidateCache("/posts");
     } catch (err) {
       console.error(err);
+      alert(`Gagal menyimpan postingan: ${err.message || "Terjadi kesalahan"}`);
       setLoading(false);
-      return;
+      return false;
     }
 
     setLoading(false);
     onBack();
+    return true;
   };
 
   const formatRupiah = (value) => {
@@ -110,11 +116,10 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
 
             <div className="flex flex-col">
               <h3 className="text-base font-semibold leading-tight">
-                Nitip Beliin
+                {t("Nitip Beliin")}
               </h3>
               <p className="text-xs opacity-70">
-                Posting barang yang kamu mau, biar ketemu orang searah yang bisa
-                sekalian beliin.
+                {t("Posting barang yang kamu mau, biar ketemu orang searah yang bisa sekalian beliin.")}
               </p>
             </div>
           </div>
@@ -129,10 +134,10 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
             >
               {/* ===== MODE MANUAL ===== */}
               <div className="w-1/2 px-4 py-3">
-                <p className="text-xs opacity-60 mb-1">Mau nitip beli apa?</p>
+                <p className="text-xs opacity-60 mb-1">{t("Mau nitip beli apa?")}</p>
 
                 <textarea
-                  placeholder="Ketik manual, contoh : Mie Ayam Adipala"
+                  placeholder={t("Ketik manual, contoh : Mie Ayam Adipala")}
                   value={form.item_description}
                   onChange={(e) =>
                     setForm({ ...form, item_description: e.target.value })
@@ -154,7 +159,7 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
 
               {/* ===== MODE MARKET ===== */}
               <div className="w-1/2 px-4 py-3">
-                <p className="text-xs opacity-60 mb-2">Dipilih dari Market</p>
+                <p className="text-xs opacity-60 mb-2">{t("Dipilih dari Market")}</p>
 
                 {marketItem ? (
                   <div className="text-sm font-semibold">{marketItem.name}</div>
@@ -164,7 +169,7 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
                     onClick={() => setShowMarket(true)}
                     className="btn btn-sm btn-outline w-full"
                   >
-                    Pilih dari Market
+                    {t("Pilih dari Market")}
                   </button>
                 )}
 
@@ -173,7 +178,7 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
                   onClick={() => setMode("manual")}
                   className="mt-2 text-xs opacity-60 hover:underline"
                 >
-                  ← Ketik manual
+                  {t("← Ketik manual")}
                 </button>
               </div>
             </div>
@@ -204,8 +209,7 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
                 />
               ) : (
                 <span className="text-sm opacity-60 px-6 text-center">
-                  + Upload foto barang yang mau kamu beli, nantinya akan tampil
-                  diberanda
+                  {t("+ Upload foto barang yang mau kamu beli, nantinya akan tampil diberanda")}
                 </span>
               )}
             </div>
@@ -215,7 +219,7 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
 
             {/* TEXTAREA (AMAN) */}
             <textarea
-              placeholder="Utarakan maksudmu di sini..."
+              placeholder={t("Utarakan maksudmu di sini...")}
               value={form.description}
               onChange={(e) =>
                 setForm({ ...form, description: e.target.value })
@@ -237,7 +241,7 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
             {/* Harga barang */}
             <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
               <p className="text-xs opacity-60 mb-1">
-                Harga barangnya kisaran berapa ?
+                {t("Harga barangnya kisaran berapa ?")}
               </p>
               <div className="flex items-center gap-1">
                 <span className="text-sm opacity-60">Rp</span>
@@ -260,7 +264,7 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
             {/* Ongkos jastip */}
             <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
               <p className="text-xs opacity-60 mb-1">
-                Mau ngasi ongkos berapa ?
+                {t("Mau ngasi ongkos berapa ?")}
               </p>
 
               <div className="flex items-center gap-1">
@@ -282,19 +286,19 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
             </div>
           </div>
           <LocationPicker
-            label="Outletnya dimana ?"
+            label={t("Outletnya dimana ?")}
             value={fromLocation}
             onSelect={setFromLocation}
           />
           <LocationPicker
-            label="Dianter kemana ?"
+            label={t("Dianter kemana ?")}
             value={toLocation}
             onSelect={setToLocation}
           />
           <div className="grid grid-cols-2 gap-3">
             {/* Tanggal jemput */}
             <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
-              <p className="text-xs opacity-60 mb-1">Mau dianter kapan?</p>
+              <p className="text-xs opacity-60 mb-1">{t("Mau dianter kapan?")}</p>
 
               <input
                 type="datetime-local"
@@ -310,7 +314,7 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
 
             {/* Armada */}
             <div className="rounded-2xl border bg-white/70 dark:bg-white/5 px-4 py-3">
-              <p className="text-xs opacity-60 mb-1">Mau dianter pakai apa?</p>
+              <p className="text-xs opacity-60 mb-1">{t("Mau dianter pakai apa?")}</p>
 
               <select
                 value={form.armada}
@@ -319,8 +323,8 @@ export default function CreateNitipBelikan({ onBack, initialData }) {
                             text-sm font-semibold
                             focus:outline-none"
               >
-                <option value="motor">Motor</option>
-                <option value="mobil">Mobil</option>
+                <option value="motor">{t("Motor")}</option>
+                <option value="mobil">{t("Mobil")}</option>
                 {/* <option value="bus">Bus</option>
                   <option value="kereta">Kereta</option> */}
               </select>

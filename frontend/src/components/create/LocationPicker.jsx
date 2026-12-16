@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { MapContainer, TileLayer, Marker, useMapEvents, ZoomControl, useMap } from "react-leaflet"
 import { ArrowLeft } from "lucide-react";
 import L from "leaflet"
+import { useLanguage } from "../../lib/LanguageContext"
 
 const markerIcon = new L.Icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
@@ -33,6 +34,7 @@ function PickableMarker({ position, setPosition }) {
 }
 
 export default function LocationPicker({ label, value, onSelect }) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState(null)
   const [query, setQuery] = useState("")
@@ -109,7 +111,7 @@ export default function LocationPicker({ label, value, onSelect }) {
       >
         <p className="text-xs opacity-60">{label}</p>
         <p className="font-medium text-sm">
-          {value?.address || "Pilih lokasi dari peta"}
+          {value?.address || t("Pilih lokasi dari peta")}
         </p>
       </div>
 
@@ -155,7 +157,7 @@ export default function LocationPicker({ label, value, onSelect }) {
             <input
               value={query}
               onChange={(e) => searchLocation(e.target.value)}
-              placeholder="Cari lokasi..."
+              placeholder={t("Cari lokasi...")}
               className="flex-1 px-5 py-3 rounded-full bg-white shadow-lg text-black placeholder:text-gray-500 focus:outline-none"
             />
           </div>
@@ -185,7 +187,7 @@ export default function LocationPicker({ label, value, onSelect }) {
                 onClick={confirmLocation}
                 className="w-full py-4 rounded-full bg-emerald-600 text-white font-semibold shadow-xl"
               >
-                {loading ? "Mengambil alamat..." : "Pilih Lokasi Ini"}
+                {loading ? t("Mengambil alamat...") : t("Pilih Lokasi Ini")}
               </button>
             </div>
           )}
